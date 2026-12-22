@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineBook - Movie Ticket Booking</title>
+
+<!-- ================= CSS (Styling) ================= -->
+<style>
+  :root {
+    --bg: #1b1426;
+    --panel: #2a1f3a;
+    --gold: #ffc83d;
+    --red: #d6384f;
+    --text: #f3eefa;
+    --muted: #b3a8c4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: Verdana, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  h1, h2, h3 { font-family: Georgia, serif; }
+
+  /* Navbar */
+  header { background: #120c1b; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; border-bottom: 3px solid var(--gold); }
+  .logo { font-size: 1.7rem; font-weight: bold; color: var(--gold); }
+  .logo span { color: var(--red); }
+  nav a { color: var(--text); text-decoration: none; margin-left: 20px; }
+  nav a:hover { color: var(--gold); }
+
+  /* Hero */
+  .hero { text-align: center; padding: 60px 20px; background: linear-gradient(#3a1830, var(--bg)); }
+  .hero h1 { font-size: 2.6rem; margin-bottom: 10px; }
+  .hero p { color: var(--muted); margin-bottom: 20px; }
+  .btn { background: var(--gold); color: #1b1426; border: none; padding: 10px 22px; font-size: 1rem; font-weight: bold; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .btn:hover { background: #ffdb7a; }
+
+  section { padding: 40px 24px; max-width: 1000px; margin: auto; }
+  section h2 { margin-bottom: 20px; color: var(--gold); }
+
+  /* Movie cards */
+  .movies { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 20px; }
+  .card { background: var(--panel); border-radius: 8px; overflow: hidden; }
+  .poster { height: 160px; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; }
+  .card-body { padding: 14px; }
+  .card-body h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .card-body p { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+
+  /* Booking form */
+  .booking-box { background: var(--panel); padding: 24px; border-radius: 8px; }
+  label.field { display: block; margin: 12px 0 4px; font-size: 0.9rem; color: var(--muted); }
+  input[type=text], input[type=email], input[type=date], select { width: 100%; padding: 9px; border-radius: 4px; border: 1px solid #55466b; background: #1b1426; color: var(--text); font-size: 1rem; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+
+  /* Seats: real checkboxes, hidden, with styled labels */
+  .screen { background: var(--gold); color: #1b1426; text-align: center; padding: 4px; margin: 24px auto 16px; max-width: 360px; border-radius: 0 0 40px 40px; font-size: 0.8rem; font-weight: bold; }
+  .seat-grid { display: grid; grid-template-columns: repeat(6, 44px); gap: 8px; justify-content: center; }
+  .seat-grid input { display: none; }
+  .seat-grid label { height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 6px 6px 2px 2px; background: #4b3d63; font-size: 0.75rem; cursor: pointer; }
+  .seat-grid label:hover { background: #6a5890; }
+  .seat-grid input:checked + label { background: var(--gold); color: #1b1426; font-weight: bold; }
+  .seat-grid input:disabled + label { background: var(--red); opacity: 0.5; cursor: not-allowed; }
+  .legend { display: flex; justify-content: center; gap: 18px; margin: 16px 0; font-size: 0.8rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; }
+
+  /* CSS counter: counts how many seats are ticked, no JavaScript needed */
+  form { counter-reset: seats; }
+  .seat-grid input:checked { counter-increment: seats; }
+  .count { text-align: center; margin-bottom: 16px; }
+  .count::after { content: counter(seats); font-weight: bold; color: var(--gold); }
+
+  /* Confirmation message: shown using :target when form is submitted */
+  #confirmed { display: none; margin-top: 24px; background: var(--gold); color: #1b1426; padding: 20px; border-radius: 8px; border-left: 14px dotted #1b1426; }
+  #confirmed:target { display: block; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #3d2f55; font-size: 0.9rem; }
+  th { color: var(--gold); }
+  .scroll { overflow-x: auto; }
+
+  footer { text-align: center; padding: 24px; background: #120c1b; color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 500px) { .hero h1 { font-size: 1.9rem; } nav a { margin-left: 10px; } }
+</style>
+</head>
+
+<!-- ================= HTML (Structure) ================= -->
+<body>
+
+<header>
+  <div class="logo">Cine<span>Book</span></div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#movies">Movies</a>
+    <a href="#booking">Book Ticket</a>
+    <a href="#prices">Ticket Prices</a>
+  </nav>
+</header>
+
+<div class="hero" id="home">
+  <h1>Your seat is waiting.</h1>
+  <p>Pick a movie, choose your seats and book your ticket in a few clicks.</p>
+  <a href="#movies" class="btn">See movies</a>
+</div>
+
+<section id="movies">
+  <h2>Now Showing</h2>
+  <div class="movies">
+    <div class="card">
+      <div class="poster" style="background:#31507a">🚀</div>
+      <div class="card-body">
+        <h3>Space Voyage</h3>
+        <p>Sci-Fi, English, 2h 20m<br>Rs. 250 per seat</p>
+        <a class="btn" href="#booking">Book now</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="poster" style="background:#8a5a1f">😂</div>
+      <div class="card-body">
+        <h3>Laughter Club</h3>
+        <p>Comedy, Hindi, 2h 05m<br>Rs. 180 per seat</p>
+        <a class="btn" href="#booking">Book now</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="poster" style="background:#3d3d4f">🕵️</div>
+      <div class="card-body">
+        <h3>The Last Detective</h3>
+        <p>Thriller, Hindi, 2h 30m<br>Rs. 220 per seat</p>
+        <a class="btn" href="#booking">Book now</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="poster" style="background:#7a2f55">💕</div>
+      <div class="card-body">
+        <h3>Dil Ki Baat</h3>
+        <p>Romance, Hindi, 2h 15m<br>Rs. 200 per seat</p>
+        <a class="btn" href="#booking">Book now</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="poster" style="background:#2f6a3f">🦁</div>
+      <div class="card-body">
+        <h3>Jungle Heroes</h3>
+        <p>Animation, English, 1h 40m<br>Rs. 150 per seat</p>
+        <a class="btn" href="#booking">Book now</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="poster" style="background:#4a2a6a">👻</div>
+      <div class="card-body">
+        <h3>Midnight Ghost</h3>
+        <p>Horror, English, 1h 55m<br>Rs. 230 per seat</p>
+        <a class="btn" href="#booking">Book now</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="booking">
+  <h2>Book Your Ticket</h2>
+  <div class="booking-box">
+
+    <!-- Submitting the form opens the #confirmed message below -->
+    <form action="#confirmed" method="get">
+      <div class="row">
+        <div>
+          <label class="field" for="name">Your name</label>
+          <input type="text" id="name" name="name" placeholder="Enter your full name" required>
+        </div>
+        <div>
+          <label class="field" for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div>
+          <label class="field" for="movie">Movie</label>
+          <select id="movie" name="movie" required>
+            <option value="">-- Select movie --</option>
+            <option>Space Voyage - Rs. 250</option>
+            <option>Laughter Club - Rs. 180</option>
+            <option>The Last Detective - Rs. 220</option>
+            <option>Dil Ki Baat - Rs. 200</option>
+            <option>Jungle Heroes - Rs. 150</option>
+            <option>Midnight Ghost - Rs. 230</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="date">Date</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <div>
+          <label class="field" for="time">Show time</label>
+          <select id="time" name="time" required>
+            <option>10:00 AM</option>
+            <option>01:00 PM</option>
+            <option>04:30 PM</option>
+            <option>08:00 PM</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="screen">SCREEN THIS WAY</div>
+
+      <!-- Seat grid: 4 rows x 6 seats. "disabled" seats are already booked -->
+      <div class="seat-grid">
+        <input type="checkbox" id="A1" name="seat" value="A1"><label for="A1">A1</label>
+        <input type="checkbox" id="A2" name="seat" value="A2"><label for="A2">A2</label>
+        <input type="checkbox" id="A3" name="seat" value="A3" disabled><label for="A3">A3</label>
+        <input type="checkbox" id="A4" name="seat" value="A4" disabled><label for="A4">A4</label>
+        <input type="checkbox" id="A5" name="seat" value="A5"><label for="A5">A5</label>
+        <input type="checkbox" id="A6" name="seat" value="A6"><label for="A6">A6</label>
+
+        <input type="checkbox" id="B1" name="seat" value="B1"><label for="B1">B1</label>
+        <input type="checkbox" id="B2" name="seat" value="B2"><label for="B2">B2</label>
+        <input type="checkbox" id="B3" name="seat" value="B3"><label for="B3">B3</label>
+        <input type="checkbox" id="B4" name="seat" value="B4"><label for="B4">B4</label>
+        <input type="checkbox" id="B5" name="seat" value="B5" disabled><label for="B5">B5</label>
+        <input type="checkbox" id="B6" name="seat" value="B6"><label for="B6">B6</label>
+
+        <input type="checkbox" id="C1" name="seat" value="C1"><label for="C1">C1</label>
+        <input type="checkbox" id="C2" name="seat" value="C2" disabled><label for="C2">C2</label>
+        <input type="checkbox" id="C3" name="seat" value="C3"><label for="C3">C3</label>
+        <input type="checkbox" id="C4" name="seat" value="C4"><label for="C4">C4</label>
+        <input type="checkbox" id="C5" name="seat" value="C5"><label for="C5">C5</label>
+        <input type="checkbox" id="C6" name="seat" value="C6"><label for="C6">C6</label>
+
+        <input type="checkbox" id="D1" name="seat" value="D1"><label for="D1">D1</label>
+        <input type="checkbox" id="D2" name="seat" value="D2"><label for="D2">D2</label>
+        <input type="checkbox" id="D3" name="seat" value="D3"><label for="D3">D3</label>
+        <input type="checkbox" id="D4" name="seat" value="D4" disabled><label for="D4">D4</label>
+        <input type="checkbox" id="D5" name="seat" value="D5" disabled><label for="D5">D5</label>
+        <input type="checkbox" id="D6" name="seat" value="D6"><label for="D6">D6</label>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:#4b3d63"></i>Available</span>
+        <span><i style="background:#ffc83d"></i>Selected</span>
+        <span><i style="background:#d6384f"></i>Booked</span>
+      </div>
+
+      <!-- This number is counted by CSS -->
+      <p class="count">Seats selected: </p>
+
+      <button type="submit" class="btn">Confirm booking</button>
+    </form>
+
+    <div id="confirmed">
+      <h3>Booking confirmed!</h3>
+      <p>Thank you for choosing CineBook. Your details have been received and your ticket will be sent to your email.</p>
+    </div>
+  </div>
+</section>
+
+<section id="prices">
+  <h2>Ticket Prices</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Movie</th><th>Genre</th><th>Language</th><th>Duration</th><th>Price per seat</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Space Voyage</td><td>Sci-Fi</td><td>English</td><td>2h 20m</td><td>Rs. 250</td></tr>
+        <tr><td>Laughter Club</td><td>Comedy</td><td>Hindi</td><td>2h 05m</td><td>Rs. 180</td></tr>
+        <tr><td>The Last Detective</td><td>Thriller</td><td>Hindi</td><td>2h 30m</td><td>Rs. 220</td></tr>
+        <tr><td>Dil Ki Baat</td><td>Romance</td><td>Hindi</td><td>2h 15m</td><td>Rs. 200</td></tr>
+        <tr><td>Jungle Heroes</td><td>Animation</td><td>English</td><td>1h 40m</td><td>Rs. 150</td></tr>
+        <tr><td>Midnight Ghost</td><td>Horror</td><td>English</td><td>1h 55m</td><td>Rs. 230</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>CineBook - BCA Semester 1 Project</footer>
+
+</body>
+</html>
